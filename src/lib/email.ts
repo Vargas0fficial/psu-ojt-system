@@ -52,3 +52,60 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string): Prom
     `,
   });
 }
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export type AttendanceEmailInput = {
+  studentName: string;
+  action: "time-in" | "time-out";
+  time: string; // e.g. "08:02 AM"
+  dateLabel: string; // e.g. "December 15, 2026"
+  duration?: string; // only for time-out, e.g. "8h 05m"
+};
+
+/** Notifies a parent/guardian that their child timed in or out of OJT. */
+export async function sendAttendanceEmail(
+  to: string,
+  input: AttendanceEmailInput
+): Promise<void> {
+  const transporter = getTransporter();
+  const fromAddress = process.env.GMAIL_USER;
+
+  const name = escapeHtml(input.studentName);
+  const isIn = input.action === "time-in";
+  const verb = isIn ? "timed in" : "timed out";
+  const accent = isIn ? "#16A34A" : "#D9A200";
+
+  await transporter.sendMail({
+    from: `"PSU OJT Monitoring System" <${fromAddress}>`,
+    to,
+    subject: `${input.studentName} ${verb} at ${input.time}`,
+    html: `
+      <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
+        <h2 style="color: #0D1B4C; margin-bottom: 4px;">OJT Attendance Update</h2>
+        <p style="color: #64748B; font-size: 13px; margin-top: 0;">PSU OJT Monitoring System</p>
+        <p>
+          <strong>${name}</strong> has
+          <strong style="color: ${accent};">${verb}</strong>
+          at <strong>${escapeHtml(input.time)}</strong> on ${escapeHtml(input.dateLabel)}.
+        </p>
+        ${
+          input.duration
+            ? `<p>Total time rendered today: <strong>${escapeHtml(input.duration)}</strong></p>`
+            : ""
+        }
+        <p style="color: #64748B; font-size: 13px;">
+          This is an automated message. You are receiving it because this email address
+          was registered as the parent/guardian contact for this OJT trainee.
+        </p>
+      </div>
+    `,
+  });
+}

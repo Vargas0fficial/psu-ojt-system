@@ -9,6 +9,8 @@ import {
   ListChecks,
   BarChart3,
   Users,
+  QrCode,
+  ScanLine,
   X,
 } from "lucide-react";
 
@@ -18,12 +20,14 @@ const internNav: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: <LayoutDashboard className="h-[18px] w-[18px]" /> },
   { label: "Time Log", href: "/dashboard/time-log", icon: <Clock className="h-[18px] w-[18px]" /> },
   { label: "My Logs", href: "/dashboard/my-logs", icon: <ListChecks className="h-[18px] w-[18px]" /> },
+  { label: "My QR Code", href: "/dashboard/qr", icon: <QrCode className="h-[18px] w-[18px]" /> },
   { label: "Reports", href: "/dashboard/reports", icon: <BarChart3 className="h-[18px] w-[18px]" /> },
 ];
 
 const supervisorNav: NavItem[] = [
   { label: "Dashboard", href: "/supervisor", icon: <LayoutDashboard className="h-[18px] w-[18px]" /> },
   { label: "My Interns", href: "/supervisor/interns", icon: <Users className="h-[18px] w-[18px]" /> },
+  { label: "Attendance Kiosk", href: "/kiosk", icon: <ScanLine className="h-[18px] w-[18px]" /> },
   { label: "Reports", href: "/supervisor/reports", icon: <BarChart3 className="h-[18px] w-[18px]" /> },
 ];
 

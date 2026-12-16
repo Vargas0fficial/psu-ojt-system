@@ -14,6 +14,7 @@ export type SessionUser = {
   ojtStartDate: string | null;
   supervisorId: string | null;
   avatar: string | null;
+  parentEmail: string | null;
 };
 
 export function useSession(redirectIfUnauthenticated = true) {

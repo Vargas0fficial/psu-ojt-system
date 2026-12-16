@@ -11,10 +11,13 @@ export async function POST(req: NextRequest) {
   const missing = assertRequiredFields(body, ["name", "email", "password", "role"]);
   if (missing) return fail(missing);
 
-  const { name, email, password, role, course, department, supervisorId, ojtStartDate } = body;
+  const { name, email, password, role, course, department, supervisorId, ojtStartDate, parentEmail } = body;
 
   if (!isValidEmail(email)) return fail("Please enter a valid email address.");
   if (!isValidRole(role)) return fail("Role must be either intern or supervisor.");
+  if (role === "intern" && parentEmail && !isValidEmail(parentEmail)) {
+    return fail("Please enter a valid parent/guardian email address.");
+  }
   if (String(password).length < 6)
     return fail("Password must be at least 6 characters.");
 
@@ -33,6 +36,7 @@ export async function POST(req: NextRequest) {
     department: role === "supervisor" ? department : undefined,
     supervisorId: role === "intern" && supervisorId ? String(supervisorId) : null,
     ojtStartDate: role === "intern" ? ojtStartDate : undefined,
+    parentEmail: role === "intern" && parentEmail ? String(parentEmail) : null,
   });
 
   const publicUser = toPublicUser(user);

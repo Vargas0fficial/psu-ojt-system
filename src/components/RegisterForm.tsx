@@ -20,6 +20,7 @@ export function RegisterForm({ role }: { role: Role }) {
   const [course, setCourse] = useState("");
   const [department, setDepartment] = useState("");
   const [supervisorId, setSupervisorId] = useState("");
+  const [parentEmail, setParentEmail] = useState("");
   const [supervisors, setSupervisors] = useState<Supervisor[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -57,6 +58,7 @@ export function RegisterForm({ role }: { role: Role }) {
       course: role === "intern" ? course : undefined,
       department: role === "supervisor" ? department : undefined,
       supervisorId: role === "intern" && supervisorId ? supervisorId : undefined,
+      parentEmail: role === "intern" && parentEmail ? parentEmail : undefined,
     });
     setSubmitting(false);
 
@@ -112,6 +114,13 @@ export function RegisterForm({ role }: { role: Role }) {
                 value={course}
                 onChange={(e) => setCourse(e.target.value)}
                 placeholder="Course / Program (e.g. BSIT)"
+                className="w-full rounded-xl bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-gold-500"
+              />
+              <input
+                type="email"
+                value={parentEmail}
+                onChange={(e) => setParentEmail(e.target.value)}
+                placeholder="Parent / Guardian email (for attendance alerts)"
                 className="w-full rounded-xl bg-white px-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-gold-500"
               />
               <select

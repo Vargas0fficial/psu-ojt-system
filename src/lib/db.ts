@@ -121,6 +121,14 @@ async function migrate() {
   await db.collection("users").createIndex({ email: 1 }, { unique: true });
   await db.collection("users").createIndex({ role: 1 });
   await db.collection("users").createIndex({ supervisorId: 1 });
+  // QR tokens must be unique, but only interns have one — the partial filter
+  // keeps accounts without a token from colliding with each other.
+  await db
+    .collection("users")
+    .createIndex(
+      { qrToken: 1 },
+      { unique: true, partialFilterExpression: { qrToken: { $type: "string" } } }
+    );
   await db.collection("time_logs").createIndex({ userId: 1, logDate: 1 });
   await db.collection("password_reset_tokens").createIndex({ token: 1 }, { unique: true });
   // TTL index: MongoDB automatically deletes a token document once its
