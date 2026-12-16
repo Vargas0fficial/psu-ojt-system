@@ -116,7 +116,15 @@ export default function KioskPage() {
         const instance = new Html5Qrcode("kiosk-reader");
         await instance.start(
           { facingMode: facing },
-          { fps: 10, qrbox: { width: 260, height: 260 } },
+          {
+            fps: 10,
+            // Scan frame is 70% of the smaller video side, so it always fits
+            // inside the camera image whatever the camera's aspect ratio is.
+            qrbox: (viewfinderWidth, viewfinderHeight) => {
+              const size = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.7);
+              return { width: size, height: size };
+            },
+          },
           (decoded) => {
             void handleCode(decoded);
           },
@@ -208,8 +216,8 @@ export default function KioskPage() {
           Put your QR code to scan
         </p>
 
-        <div className="no-print relative w-full rounded-2xl overflow-hidden bg-black ring-4 ring-white/10 aspect-square">
-          <div id="kiosk-reader" className="w-full h-full [&_video]:object-cover" />
+        <div className="no-print relative w-full rounded-2xl overflow-hidden bg-black ring-4 ring-white/10 min-h-[320px]">
+          <div id="kiosk-reader" className="w-full" />
 
           {cameraError && (
             <div className="absolute inset-0 flex items-center justify-center bg-navy-950/90 p-6 text-center text-sm text-red-200">
