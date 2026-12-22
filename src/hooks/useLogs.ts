@@ -54,7 +54,9 @@ export function useLogs() {
   const updateLog = useCallback(
     async (
       logId: string,
-      fields: Partial<Pick<LogRow, "log_date" | "time_in" | "time_out" | "remarks">>
+      fields: Partial<Pick<LogRow, "log_date" | "time_in" | "time_out" | "remarks">> & {
+        edit_reason?: string;
+      }
     ) => {
       const res = await api.patch(`/api/logs/${logId}`, fields);
       if (res.success) await refresh();

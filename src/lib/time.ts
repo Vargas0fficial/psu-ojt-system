@@ -42,6 +42,19 @@ export function manilaNow(d: Date = new Date()): { date: string; time: string } 
   };
 }
 
+/** e.g. "Dec 17, 2026, 7:28 AM" in Philippine time. */
+export function formatDateTimeLabel(value: string | Date): string {
+  return new Date(value).toLocaleString("en-US", {
+    timeZone: MANILA_TZ,
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
 export function formatDateLabel(dateStr: string): string {
   const d = new Date(`${dateStr}T00:00:00`);
   return d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });

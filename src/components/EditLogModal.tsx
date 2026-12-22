@@ -40,12 +40,15 @@ export function EditLogModal({
     time_in: string;
     time_out: string;
     remarks: string;
+    edit_reason: string;
   }) => Promise<void>;
 }) {
   const [date, setDate] = useState("");
   const [timeIn, setTimeIn] = useState("");
   const [timeOut, setTimeOut] = useState("");
   const [remarks, setRemarks] = useState("");
+  const [reason, setReason] = useState("");
+  const [reasonError, setReasonError] = useState(false);
   const [saving, setSaving] = useState(false);
 
   /* eslint-disable react-hooks/set-state-in-effect -- sync form fields to the log being edited */
@@ -55,17 +58,31 @@ export function EditLogModal({
       setTimeIn(to24Hour(log.time_in));
       setTimeOut(to24Hour(log.time_out));
       setRemarks(log.remarks ?? "");
+      setReason("");
+      setReasonError(false);
     }
   }, [log]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  // A reason is required only when the date or a time actually changes.
+  const changed = log
+    ? date !== log.log_date ||
+      timeIn !== to24Hour(log.time_in) ||
+      timeOut !== to24Hour(log.time_out)
+    : false;
+
   async function handleSave() {
+    if (changed && !reason.trim()) {
+      setReasonError(true);
+      return;
+    }
     setSaving(true);
     await onSave({
       log_date: date,
       time_in: timeIn ? to12Hour(timeIn) : "",
       time_out: timeOut ? to12Hour(timeOut) : "",
       remarks,
+      edit_reason: changed ? reason.trim() : "",
     });
     setSaving(false);
   }
@@ -103,6 +120,35 @@ export function EditLogModal({
             />
           </div>
         </div>
+
+        {changed && (
+          <div>
+            <label className="text-xs text-muted mb-1 block">
+              Reason for the change <span className="text-red-500">*</span>
+            </label>
+            <textarea
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+                if (e.target.value.trim()) setReasonError(false);
+              }}
+              rows={2}
+              maxLength={300}
+              placeholder="e.g. Forgot to scan out, left at 5:00 PM."
+              className={`w-full rounded-lg border px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-navy-800/30 resize-none ${
+                reasonError ? "border-red-400" : "border-border"
+              }`}
+            />
+            {reasonError ? (
+              <p className="text-xs text-red-600 mt-1">Please tell your supervisor why you changed this.</p>
+            ) : (
+              <p className="text-xs text-muted mt-1">
+                This log will be marked &ldquo;Edited&rdquo; and your supervisor can see the original time and your reason.
+              </p>
+            )}
+          </div>
+        )}
+
         <div>
           <label className="text-xs text-muted mb-1 block">Remarks (Optional)</label>
           <textarea

@@ -17,6 +17,13 @@ export type LogRecord = {
   approvalStatus?: ApprovalStatus;
   supervisorRemark?: string | null;
   reviewedAt?: Date | null;
+  // Set when an intern changes the date or a time after it was recorded.
+  editedAt?: Date | null;
+  editReason?: string | null;
+  // The values as first recorded (saved on the first edit only).
+  originalLogDate?: string | null;
+  originalTimeIn?: string | null;
+  originalTimeOut?: string | null;
 };
 
 function parseTimeToMinutes(time: string): number {
@@ -102,9 +109,28 @@ export async function setTimeOut(
   return logs.findOne({ _id: objectId });
 }
 
+/** Same clock time? Ignores spacing/zero-padding differences ("8:02 AM" vs "08:02 AM"). */
+function sameTime(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return parseTimeToMinutes(a) === parseTimeToMinutes(b);
+}
+
+/** True if saving these fields would change the log's date or one of its times. */
+export function logTimesChanged(
+  current: LogRecord,
+  fields: Partial<Pick<LogRecord, "timeIn" | "timeOut" | "logDate">>
+): boolean {
+  if (fields.logDate !== undefined && fields.logDate !== current.logDate) return true;
+  if (fields.timeIn !== undefined && !sameTime(fields.timeIn, current.timeIn)) return true;
+  if (fields.timeOut !== undefined && !sameTime(fields.timeOut, current.timeOut)) return true;
+  return false;
+}
+
 export async function updateLog(
   logId: string,
-  fields: Partial<Pick<LogRecord, "timeIn" | "timeOut" | "remarks" | "logDate">>
+  fields: Partial<Pick<LogRecord, "timeIn" | "timeOut" | "remarks" | "logDate">>,
+  editReason?: string | null
 ): Promise<LogRecord | null> {
   const objectId = toObjectId(logId);
   if (!objectId) return null;
@@ -113,21 +139,34 @@ export async function updateLog(
   const current = await logs.findOne({ _id: objectId });
   if (!current) return null;
 
-  const merged = { ...current, ...fields };
-  const status: LogStatus = merged.timeOut ? "Completed" : "Time In";
+  const changed = logTimesChanged(current, fields);
 
-  await logs.updateOne(
-    { _id: objectId },
-    {
-      $set: {
-        logDate: merged.logDate,
-        timeIn: merged.timeIn,
-        timeOut: merged.timeOut,
-        remarks: merged.remarks,
-        status,
-      },
+  const logDate = fields.logDate ?? current.logDate;
+  const timeIn =
+    fields.timeIn !== undefined && !sameTime(fields.timeIn, current.timeIn)
+      ? fields.timeIn
+      : current.timeIn;
+  const timeOut =
+    (fields.timeOut !== undefined && !sameTime(fields.timeOut, current.timeOut)
+      ? fields.timeOut
+      : current.timeOut) || null;
+  const remarks = fields.remarks !== undefined ? fields.remarks : current.remarks;
+  const status: LogStatus = timeOut ? "Completed" : "Time In";
+
+  const update: Partial<LogRecord> = { logDate, timeIn, timeOut, remarks, status };
+
+  if (changed) {
+    update.editedAt = new Date();
+    update.editReason = editReason?.trim() || null;
+    // Remember what was originally recorded, but only on the very first edit.
+    if (current.originalTimeIn === undefined) {
+      update.originalLogDate = current.logDate;
+      update.originalTimeIn = current.timeIn;
+      update.originalTimeOut = current.timeOut;
     }
-  );
+  }
+
+  await logs.updateOne({ _id: objectId }, { $set: update });
   return logs.findOne({ _id: objectId });
 }
 
@@ -241,5 +280,11 @@ export function toPublicLog(log: LogRecord) {
     approvalStatus: log.approvalStatus ?? "pending",
     supervisorRemark: log.supervisorRemark ?? null,
     reviewedAt: log.reviewedAt ?? null,
+    edited: Boolean(log.editedAt),
+    editedAt: log.editedAt ?? null,
+    editReason: log.editReason ?? null,
+    originalLogDate: log.originalLogDate ?? null,
+    originalTimeIn: log.originalTimeIn ?? null,
+    originalTimeOut: log.originalTimeOut ?? null,
   };
 }

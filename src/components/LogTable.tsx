@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Pencil, Trash2, AlertTriangle, MessageSquareText } from "lucide-react";
 import { StatusBadge } from "./StatCard";
 import { Modal } from "./Modal";
-import { formatDateLabel, todayDateString } from "@/lib/time";
+import { formatDateLabel, formatDateTimeLabel, todayDateString } from "@/lib/time";
 import type { LogRow, ApprovalStatus } from "@/lib/types";
 
 const APPROVAL_STYLES: Record<ApprovalStatus, string> = {
@@ -19,12 +19,33 @@ const APPROVAL_LABELS: Record<ApprovalStatus, string> = {
   flagged: "Flagged",
 };
 
+/** Remarks the system adds by itself are not shown as an intern's note. */
+const SYSTEM_REMARK = "Kiosk scan";
+
 function ApprovalBadge({ status }: { status: ApprovalStatus }) {
   return (
     <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${APPROVAL_STYLES[status]}`}>
       {APPROVAL_LABELS[status]}
     </span>
   );
+}
+
+function EditedPill({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      title="This was edited. Click to see the original and the reason."
+      className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-gold-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold-600 hover:bg-gold-500/25"
+    >
+      <Pencil className="h-2.5 w-2.5" />
+      Edited
+    </button>
+  );
+}
+
+/** Compares clock labels ignoring spacing and zero-padding ("8:02 AM" = "08:02 AM"). */
+function norm(label: string | null | undefined): string {
+  return (label ?? "").replace(/\s+/g, "").toUpperCase().replace(/^0/, "");
 }
 
 export function LogTable({
@@ -45,6 +66,7 @@ export function LogTable({
   const editable = Boolean(onEdit || onDelete || onReview);
   const today = todayDateString();
   const [viewingRemark, setViewingRemark] = useState<LogRow | null>(null);
+  const [viewingDetails, setViewingDetails] = useState<LogRow | null>(null);
 
   if (logs.length === 0) {
     return <p className="text-sm text-muted py-8 text-center">{emptyMessage}</p>;
@@ -67,13 +89,35 @@ export function LogTable({
         <tbody>
           {logs.map((log) => {
             const isIncomplete = log.status === "Time In" && log.log_date !== today;
+            const edited = Boolean(log.edited);
+            const dateEdited = edited && Boolean(log.originalLogDate) && log.originalLogDate !== log.log_date;
+            const inEdited = edited && norm(log.originalTimeIn) !== norm(log.time_in);
+            const outEdited = edited && norm(log.originalTimeOut) !== norm(log.time_out);
+            const hasNote = Boolean(log.remarks) && log.remarks !== SYSTEM_REMARK;
             return (
               <tr key={log.id} className="border-b border-border last:border-0 hover:bg-surface/60">
                 <td className="py-3 px-4 sm:px-2 whitespace-nowrap text-gray-900">
                   {formatDateLabel(log.log_date)}
+                  {dateEdited && <EditedPill onClick={() => setViewingDetails(log)} />}
+                  {hasNote && (
+                    <button
+                      onClick={() => setViewingDetails(log)}
+                      className="ml-1.5 align-middle p-0.5 rounded text-gray-400 hover:text-navy-800 hover:bg-navy-900/5"
+                      aria-label="View remarks"
+                      title="View remarks"
+                    >
+                      <MessageSquareText className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </td>
-                <td className="py-3 px-2 whitespace-nowrap text-gray-700">{log.time_in ?? "-"}</td>
-                <td className="py-3 px-2 whitespace-nowrap text-gray-700">{log.time_out ?? "-"}</td>
+                <td className="py-3 px-2 whitespace-nowrap text-gray-700">
+                  {log.time_in ?? "-"}
+                  {inEdited && <EditedPill onClick={() => setViewingDetails(log)} />}
+                </td>
+                <td className="py-3 px-2 whitespace-nowrap text-gray-700">
+                  {log.time_out ?? "-"}
+                  {outEdited && <EditedPill onClick={() => setViewingDetails(log)} />}
+                </td>
                 <td className="py-3 px-2 whitespace-nowrap text-gray-700">{log.duration}</td>
                 <td className="py-3 px-2 whitespace-nowrap">
                   {isIncomplete ? (
@@ -154,6 +198,57 @@ export function LogTable({
             <p className="text-sm text-gray-700 whitespace-pre-wrap rounded-lg bg-surface p-3">
               {viewingRemark.supervisorRemark}
             </p>
+          </>
+        )}
+      </Modal>
+
+      <Modal open={Boolean(viewingDetails)} onClose={() => setViewingDetails(null)} widthClass="max-w-sm">
+        {viewingDetails && (
+          <>
+            <h2 className="text-sm font-semibold text-gray-900 mb-1">Log Details</h2>
+            <p className="text-xs text-muted mb-3">{formatDateLabel(viewingDetails.log_date)}</p>
+
+            {viewingDetails.remarks && viewingDetails.remarks !== SYSTEM_REMARK && (
+              <div className="mb-3">
+                <p className="text-xs text-muted mb-1">Remarks</p>
+                <p className="text-sm text-gray-700 whitespace-pre-wrap rounded-lg bg-surface p-3">
+                  {viewingDetails.remarks}
+                </p>
+              </div>
+            )}
+
+            {viewingDetails.edited && (
+              <div className="rounded-lg border border-gold-500/40 bg-gold-500/10 p-3 text-sm">
+                <p className="text-xs font-semibold uppercase tracking-wide text-gold-600 mb-2">
+                  Edited
+                  {viewingDetails.editedAt ? ` on ${formatDateTimeLabel(viewingDetails.editedAt)}` : ""}
+                </p>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-gray-700">
+                  <dt className="text-muted">Date</dt>
+                  <dd>
+                    {viewingDetails.originalLogDate && viewingDetails.originalLogDate !== viewingDetails.log_date
+                      ? `${formatDateLabel(viewingDetails.originalLogDate)} \u2192 ${formatDateLabel(viewingDetails.log_date)}`
+                      : formatDateLabel(viewingDetails.log_date)}
+                  </dd>
+                  <dt className="text-muted">Time In</dt>
+                  <dd>
+                    {norm(viewingDetails.originalTimeIn) !== norm(viewingDetails.time_in)
+                      ? `${viewingDetails.originalTimeIn ?? "-"} \u2192 ${viewingDetails.time_in ?? "-"}`
+                      : (viewingDetails.time_in ?? "-")}
+                  </dd>
+                  <dt className="text-muted">Time Out</dt>
+                  <dd>
+                    {norm(viewingDetails.originalTimeOut) !== norm(viewingDetails.time_out)
+                      ? `${viewingDetails.originalTimeOut ?? "-"} \u2192 ${viewingDetails.time_out ?? "-"}`
+                      : (viewingDetails.time_out ?? "-")}
+                  </dd>
+                </dl>
+                <p className="text-xs text-muted mt-3 mb-1">Reason</p>
+                <p className="whitespace-pre-wrap text-gray-800">
+                  {viewingDetails.editReason || "No reason was given."}
+                </p>
+              </div>
+            )}
           </>
         )}
       </Modal>

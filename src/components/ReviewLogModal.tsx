@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Flag, RotateCcw } from "lucide-react";
 import { Modal } from "./Modal";
-import { formatDateLabel } from "@/lib/time";
+import { formatDateLabel, formatDateTimeLabel } from "@/lib/time";
 import type { LogRow, ApprovalStatus } from "@/lib/types";
 
 export function ReviewLogModal({
@@ -39,6 +39,24 @@ export function ReviewLogModal({
       <p className="text-sm text-muted mb-4">
         {formatDateLabel(log.log_date)} &middot; {log.time_in ?? "-"} to {log.time_out ?? "-"} &middot; {log.duration}
       </p>
+
+      {log.edited && (
+        <div className="mb-4 rounded-lg border border-gold-500/40 bg-gold-500/10 p-3 text-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-gold-600 mb-1.5">
+            Edited by the intern
+            {log.editedAt ? ` on ${formatDateTimeLabel(log.editedAt)}` : ""}
+          </p>
+          <p className="text-gray-700">
+            Originally: {log.originalLogDate && log.originalLogDate !== log.log_date
+              ? `${formatDateLabel(log.originalLogDate)}, `
+              : ""}
+            {log.originalTimeIn ?? "-"} to {log.originalTimeOut ?? "-"}
+          </p>
+          <p className="text-gray-700 mt-1 whitespace-pre-wrap">
+            Reason: {log.editReason || "No reason was given."}
+          </p>
+        </div>
+      )}
 
       <label className="text-xs text-muted mb-1 block">Remark (optional)</label>
       <textarea

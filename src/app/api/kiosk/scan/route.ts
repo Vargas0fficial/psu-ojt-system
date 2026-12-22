@@ -33,6 +33,19 @@ export async function POST(req: NextRequest) {
   const user = await findUserByQrToken(raw.slice(QR_PREFIX.length));
   if (!user) return fail("QR code not recognized. Ask the student to get their latest QR.", 404);
 
+  // This kiosk only records interns assigned to the supervisor who is signed in
+  // on it. (toString() also covers older records that saved supervisorId as text.)
+  const assignedSupervisorId = user.supervisorId ? user.supervisorId.toString() : null;
+  if (!assignedSupervisorId) {
+    return fail(
+      `${user.name} has no supervisor assigned yet. Set your supervisor in your account first.`,
+      403
+    );
+  }
+  if (assignedSupervisorId !== session.id) {
+    return fail(`${user.name} is not assigned to this kiosk's supervisor.`, 403);
+  }
+
   const { date, time } = manilaNow();
   const latest = await findOpenLogForToday(user._id.toString(), date);
 

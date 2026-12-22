@@ -22,6 +22,7 @@ export default function MyLogsPage() {
     time_in: string;
     time_out: string;
     remarks: string;
+    edit_reason: string;
   }) {
     if (!editingLog) return;
     const res = await updateLog(editingLog.id, fields);

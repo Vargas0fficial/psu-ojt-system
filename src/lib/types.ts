@@ -12,6 +12,13 @@ export type LogRow = {
   approvalStatus: ApprovalStatus;
   supervisorRemark: string | null;
   reviewedAt: string | Date | null;
+  /** True once the intern has changed the date or a time after it was recorded. */
+  edited?: boolean;
+  editedAt?: string | Date | null;
+  editReason?: string | null;
+  originalLogDate?: string | null;
+  originalTimeIn?: string | null;
+  originalTimeOut?: string | null;
 };
 
 export type LogsSummary = {
