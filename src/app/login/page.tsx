@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Lock, Mail, GraduationCap, Briefcase } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { api } from "@/lib/api-client";
 
 type Role = "intern" | "supervisor";
@@ -75,26 +75,7 @@ export default function LoginPage() {
           <p className="text-white/70 text-xs tracking-[0.2em] font-medium mt-0.5">
             MONITORING SYSTEM
           </p>
-          <p className="text-white/60 text-sm mt-3">Sign in to your account</p>
-        </div>
-
-        <div className="flex rounded-xl bg-white/10 p-1 mb-5">
-          {(["intern", "supervisor"] as Role[]).map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setRole(r)}
-              className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${role === r ? "bg-white text-navy-900" : "text-white/70 hover:text-white"
-                }`}
-            >
-              {r === "intern" ? (
-                <GraduationCap className="h-4 w-4" />
-              ) : (
-                <Briefcase className="h-4 w-4" />
-              )}
-              {r === "intern" ? "Login as Intern" : "Login as Supervisor"}
-            </button>
-          ))}
+          <p className="text-white/60 text-sm mt-3">Sign in to your {role} account</p>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
@@ -168,6 +149,19 @@ export default function LoginPage() {
           >
             Create {role} account
           </Link>
+        </p>
+
+        <p className="text-center text-sm mt-3">
+          <button
+            type="button"
+            onClick={() => {
+              setRole(role === "intern" ? "supervisor" : "intern");
+              setError(null);
+            }}
+            className="text-white/80 hover:text-white font-medium underline underline-offset-2"
+          >
+            {role === "intern" ? "Login as Supervisor" : "Login as Intern"}
+          </button>
         </p>
       </div>
     </div>
