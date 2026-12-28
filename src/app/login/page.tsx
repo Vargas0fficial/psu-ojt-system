@@ -84,7 +84,7 @@ export default function LoginPage() {
               key={r}
               type="button"
               onClick={() => setRole(r)}
-              className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-medium capitalize transition-colors ${role === r ? "bg-white text-navy-900" : "text-white/70 hover:text-white"
+              className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${role === r ? "bg-white text-navy-900" : "text-white/70 hover:text-white"
                 }`}
             >
               {r === "intern" ? (
@@ -92,7 +92,7 @@ export default function LoginPage() {
               ) : (
                 <Briefcase className="h-4 w-4" />
               )}
-              {r}
+              {r === "intern" ? "Login as Intern" : "Login as Supervisor"}
             </button>
           ))}
         </div>
