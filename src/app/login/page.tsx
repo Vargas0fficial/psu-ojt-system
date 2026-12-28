@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,6 +8,11 @@ import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { api } from "@/lib/api-client";
 
 type Role = "intern" | "supervisor";
+
+// Only the email and the account type are remembered on this device. The password
+// is never stored by the app: that is left to the browser's own password manager.
+const REMEMBERED_EMAIL_KEY = "psu-ojt:remembered-email";
+const REMEMBERED_ROLE_KEY = "psu-ojt:remembered-role";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -18,6 +23,19 @@ export default function LoginPage() {
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  /* eslint-disable react-hooks/set-state-in-effect -- fill the form from what this device remembered */
+  useEffect(() => {
+    try {
+      const savedEmail = localStorage.getItem(REMEMBERED_EMAIL_KEY);
+      const savedRole = localStorage.getItem(REMEMBERED_ROLE_KEY);
+      if (savedEmail) setEmail(savedEmail);
+      if (savedRole === "intern" || savedRole === "supervisor") setRole(savedRole);
+    } catch {
+      /* storage blocked (private window): just start with an empty form */
+    }
+  }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,6 +58,18 @@ export default function LoginPage() {
     if (!result.success) {
       setError(result.error);
       return;
+    }
+
+    try {
+      if (remember) {
+        localStorage.setItem(REMEMBERED_EMAIL_KEY, email);
+        localStorage.setItem(REMEMBERED_ROLE_KEY, role);
+      } else {
+        localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+        localStorage.removeItem(REMEMBERED_ROLE_KEY);
+      }
+    } catch {
+      /* storage blocked: nothing to remember */
     }
 
     router.push(result.data.role === "supervisor" ? "/supervisor" : "/dashboard");
@@ -83,10 +113,12 @@ export default function LoginPage() {
             <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-gray-400" />
             <input
               type="email"
+              id="email"
+              name="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Username or Email"
-              autoComplete="email"
+              autoComplete="username"
               className="w-full rounded-xl bg-white pl-11 pr-4 py-3 text-sm text-gray-900 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-gold-500"
             />
           </div>
@@ -95,6 +127,8 @@ export default function LoginPage() {
             <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-[18px] w-[18px] text-gray-400" />
             <input
               type={showPassword ? "text" : "password"}
+              id="password"
+              name="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password"
